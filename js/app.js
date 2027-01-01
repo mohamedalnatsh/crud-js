@@ -142,6 +142,37 @@ const clearAllDataBtn = document.getElementById('clear-all-data-btn');
 const resetDemoBtn = document.getElementById('reset-demo-btn');
 const settingRateField = document.getElementById('setting-rate-field');
 const settingRateLabel = document.getElementById('setting-usd-rate-label');
+const welcomeBenefits = document.getElementById('welcome-benefits');
+const welcomeGuideBtn = document.getElementById('welcome-guide-btn');
+const welcomeTagline = document.getElementById('welcome-tagline');
+const welcomePositioning = document.getElementById('welcome-positioning');
+const welcomeAudience = document.getElementById('welcome-audience');
+const guideBtn = document.getElementById('guide-btn');
+const guideModal = document.getElementById('guide-modal');
+const guideBody = document.getElementById('guide-body');
+const guideCloseBtn = document.getElementById('guide-close-btn');
+const tourModal = document.getElementById('tour-modal');
+const tourTitle = document.getElementById('tour-title');
+const tourText = document.getElementById('tour-text');
+const tourCounter = document.getElementById('tour-counter');
+const tourNextBtn = document.getElementById('tour-next-btn');
+const tourSkipBtn = document.getElementById('tour-skip-btn');
+const receiveStockBtn = document.getElementById('receive-stock-btn');
+const stockCountBtn = document.getElementById('stock-count-btn');
+const receivePanel = document.getElementById('receive-panel');
+const receiveProductSelect = document.getElementById('receive-product');
+const receiveQtyInput = document.getElementById('receive-qty');
+const receiveSaveBtn = document.getElementById('receive-save-btn');
+const receiveCancelBtn = document.getElementById('receive-cancel-btn');
+const countPanel = document.getElementById('count-panel');
+const countSearchInput = document.getElementById('count-search');
+const countListEl = document.getElementById('count-list');
+const countRecordedEl = document.getElementById('count-recorded');
+const countValueEl = document.getElementById('count-value');
+const countPadEl = document.getElementById('count-pad');
+const countSaveBtn = document.getElementById('count-save-btn');
+const countCloseBtn = document.getElementById('count-close-btn');
+const prodMarginEl = document.getElementById('prod-margin');
 
 function populateStaticSelects() {
   for (const cat of CATEGORIES) {
@@ -811,6 +842,49 @@ function wireEvents() {
   currencyToggleBtn.addEventListener('click', handleCurrencyToggle);
   if (resetDemoBtn) resetDemoBtn.addEventListener('click', handleResetDemoData);
 
+  if (guideBtn) guideBtn.addEventListener('click', openGuide);
+  if (welcomeGuideBtn) welcomeGuideBtn.addEventListener('click', openGuide);
+  if (guideCloseBtn) guideCloseBtn.addEventListener('click', closeGuide);
+  if (guideModal) {
+    guideModal.addEventListener('click', (event) => {
+      if (event.target === guideModal) closeGuide();
+    });
+  }
+
+  if (tourNextBtn) {
+    tourNextBtn.addEventListener('click', () => {
+      const steps = (CONFIG.tour && CONFIG.tour.steps) || [];
+      if (tourIndex >= steps.length - 1) {
+        finishTour();
+        return;
+      }
+      tourIndex += 1;
+      renderTourStep();
+    });
+  }
+  if (tourSkipBtn) tourSkipBtn.addEventListener('click', finishTour);
+
+  if (receiveStockBtn) receiveStockBtn.addEventListener('click', openReceivePanel);
+  if (receiveCancelBtn) receiveCancelBtn.addEventListener('click', closeReceivePanel);
+  if (receiveSaveBtn) receiveSaveBtn.addEventListener('click', handleReceiveSave);
+
+  if (stockCountBtn) stockCountBtn.addEventListener('click', openCountPanel);
+  if (countCloseBtn) countCloseBtn.addEventListener('click', closeCountPanel);
+  if (countSaveBtn) countSaveBtn.addEventListener('click', handleCountSave);
+  if (countSearchInput) countSearchInput.addEventListener('input', renderCountList);
+
+  if (productForm) {
+    productForm.addEventListener('input', (event) => {
+      if (event.target === prodCostInput || event.target === prodPriceInput) updateMarginHint();
+    });
+  }
+  if (productFormCard && typeof MutationObserver !== 'undefined') {
+    const observer = new MutationObserver(() => {
+      if (!productFormCard.hidden) updateMarginHint();
+    });
+    observer.observe(productFormCard, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
   posSearchInput.addEventListener('input', () => {
     posQuery = posSearchInput.value;
     renderPosGrid();
@@ -1035,6 +1109,297 @@ function wireEvents() {
   });
 }
 
+
+const TOUR_KEY = 'daftari_tour_seen_v1';
+let tourIndex = 0;
+let countProductId = null;
+let countDraft = '';
+
+function hasSeenTour() {
+  try {
+    return localStorage.getItem(TOUR_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function markTourSeen() {
+  try {
+    localStorage.setItem(TOUR_KEY, '1');
+  } catch {
+    // ignore storage failures, the tour simply shows again
+  }
+}
+
+function renderWelcome() {
+  const brand = CONFIG.brand || {};
+  if (welcomeTagline && brand.tagline) welcomeTagline.textContent = brand.tagline;
+  if (welcomePositioning && brand.positioning) welcomePositioning.textContent = brand.positioning;
+  if (welcomeAudience && brand.audience) welcomeAudience.textContent = brand.audience;
+  if (!welcomeBenefits) return;
+  const benefits = (CONFIG.welcome && CONFIG.welcome.benefits) || [];
+  welcomeBenefits.replaceChildren(
+    ...benefits.map((benefit) =>
+      el(
+        'li',
+        { className: 'welcome-benefit' },
+        el('strong', { textContent: benefit.title }),
+        el('span', { textContent: benefit.text })
+      )
+    )
+  );
+}
+
+function openGuide() {
+  const sections = (CONFIG.guide && CONFIG.guide.sections) || [];
+  guideBody.replaceChildren(
+    ...sections.map((section) =>
+      el(
+        'section',
+        { className: 'guide-section' },
+        el('h3', { textContent: section.title }),
+        el(
+          'ul',
+          { className: 'guide-list' },
+          ...(section.items || []).map((item) => el('li', { textContent: item }))
+        )
+      )
+    )
+  );
+  guideModal.hidden = false;
+}
+
+function closeGuide() {
+  guideModal.hidden = true;
+}
+
+function renderTourStep() {
+  const steps = (CONFIG.tour && CONFIG.tour.steps) || [];
+  const step = steps[tourIndex];
+  if (!step) {
+    finishTour();
+    return;
+  }
+  if (step.tab) setActiveTab(step.tab);
+  tourTitle.textContent = step.title;
+  tourText.textContent = step.text;
+  tourCounter.textContent = `${tourIndex + 1} / ${steps.length}`;
+  tourNextBtn.textContent = tourIndex === steps.length - 1 ? 'ابدأ' : 'التالي';
+}
+
+function openTour() {
+  const steps = (CONFIG.tour && CONFIG.tour.steps) || [];
+  if (steps.length === 0) return;
+  tourIndex = 0;
+  tourModal.hidden = false;
+  renderTourStep();
+}
+
+function finishTour() {
+  tourModal.hidden = true;
+  markTourSeen();
+}
+
+function updateMarginHint() {
+  if (!prodMarginEl) return;
+  const cost = Number(prodCostInput.value);
+  const price = Number(prodPriceInput.value);
+  if (!Number.isFinite(cost) || !Number.isFinite(price) || price <= 0 || cost < 0) {
+    prodMarginEl.textContent = 'الربح والهامش يظهران هنا بعد إدخال التكلفة والسعر.';
+    prodMarginEl.className = 'margin-hint';
+    return;
+  }
+  const profit = price - cost;
+  const margin = (profit / price) * 100;
+  const sym = currencySymbol(state.settings.currency);
+  const profitText = `${profit.toFixed(2)} ${sym}`;
+  prodMarginEl.textContent = `الربح ${profitText} — الهامش ${margin.toFixed(0)}%`;
+  prodMarginEl.className = margin > 0 ? 'margin-hint is-positive' : 'margin-hint is-negative';
+}
+
+function openReceivePanel() {
+  if (state.products.length === 0) {
+    showToast('أضف منتجاً أولاً.', 'warn');
+    return;
+  }
+  closeProductForm();
+  receiveProductSelect.replaceChildren(
+    ...state.products.map((product) =>
+      el('option', {
+        value: product.id,
+        textContent: `${product.title} — ${product.sku} (${product.stock})`,
+      })
+    )
+  );
+  receiveQtyInput.value = '1';
+  receivePanel.hidden = false;
+}
+
+function closeReceivePanel() {
+  receivePanel.hidden = true;
+}
+
+function handleReceiveSave() {
+  const qty = Number(receiveQtyInput.value);
+  if (!Number.isInteger(qty) || qty <= 0) {
+    showToast('أدخل كمية صحيحة أكبر من صفر.', 'error');
+    return;
+  }
+  const res = adjustProductStock(state, receiveProductSelect.value, qty);
+  if (!res.ok) {
+    showToast(res.message, 'error');
+    return;
+  }
+  state = res.state;
+  const persist = saveStore(state);
+  if (!persist.ok) {
+    showToast(persist.message, 'error');
+    return;
+  }
+  renderAll();
+  closeReceivePanel();
+  showToast('تمت إضافة الكمية للمخزون.', 'success');
+}
+
+function renderCountList() {
+  if (!countListEl) return;
+  const query = countSearchInput.value.trim().toLowerCase();
+  const items = state.products.filter((product) => {
+    if (!query) return true;
+    return (
+      product.title.toLowerCase().includes(query) || product.sku.toLowerCase().includes(query)
+    );
+  });
+
+  if (items.length === 0) {
+    countListEl.replaceChildren(
+      el('div', { className: 'empty-state', textContent: 'لا أصناف مطابقة.' })
+    );
+    return;
+  }
+
+  countListEl.replaceChildren(
+    ...items.map((product) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          className: `count-row ${product.id === countProductId ? 'is-active' : ''}`,
+          onClick: () => selectCountProduct(product.id),
+        },
+        el('span', { className: 'count-row-title', textContent: product.title }),
+        el('span', { className: 'count-row-sku num', textContent: product.sku }),
+        el('span', { className: 'count-row-stock num', textContent: String(product.stock) })
+      )
+    )
+  );
+}
+
+function selectCountProduct(productId) {
+  countProductId = productId;
+  countDraft = '';
+  renderCountList();
+  renderCountValue();
+}
+
+function renderCountValue() {
+  const product = state.products.find((p) => p.id === countProductId);
+  if (countRecordedEl) countRecordedEl.textContent = product ? String(product.stock) : '—';
+  if (countValueEl) countValueEl.textContent = countDraft === '' ? '0' : countDraft;
+  if (countSaveBtn) countSaveBtn.disabled = !product || countDraft === '';
+}
+
+function buildCountPad() {
+  if (!countPadEl) return;
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  const nodes = keys.map((digit) =>
+    el('button', {
+      type: 'button',
+      className: 'count-key',
+      textContent: digit,
+      onClick: () => {
+        countDraft = (countDraft + digit).slice(0, 6);
+        renderCountValue();
+      },
+    })
+  );
+  nodes.push(
+    el('button', {
+      type: 'button',
+      className: 'count-key',
+      textContent: '0',
+      onClick: () => {
+        countDraft = (countDraft + '0').slice(0, 6);
+        renderCountValue();
+      },
+    }),
+    el('button', {
+      type: 'button',
+      className: 'count-key count-key-ghost',
+      textContent: '⌫',
+      onClick: () => {
+        countDraft = countDraft.slice(0, -1);
+        renderCountValue();
+      },
+    })
+  );
+  countPadEl.replaceChildren(...nodes);
+}
+
+function openCountPanel() {
+  if (state.products.length === 0) {
+    showToast('أضف منتجاً أولاً.', 'warn');
+    return;
+  }
+  closeProductForm();
+  countPanel.hidden = false;
+  countSearchInput.value = '';
+  countProductId = state.products[0].id;
+  countDraft = '';
+  renderCountList();
+  renderCountValue();
+}
+
+function closeCountPanel() {
+  countPanel.hidden = true;
+  countProductId = null;
+  countDraft = '';
+}
+
+function handleCountSave() {
+  const product = state.products.find((p) => p.id === countProductId);
+  if (!product || countDraft === '') return;
+  const target = Number(countDraft);
+  if (!Number.isInteger(target) || target < 0) {
+    showToast('أدخل عدداً صحيحاً.', 'error');
+    return;
+  }
+  const delta = target - product.stock;
+  if (delta === 0) {
+    showToast('العدد مطابق للمسجّل، لا تغيير.', 'warn');
+    return;
+  }
+  const res = adjustProductStock(state, product.id, delta);
+  if (!res.ok) {
+    showToast(res.message, 'error');
+    return;
+  }
+  state = res.state;
+  const persist = saveStore(state);
+  if (!persist.ok) {
+    showToast(persist.message, 'error');
+    return;
+  }
+  const index = state.products.findIndex((p) => p.id === product.id);
+  const next = state.products[index + 1] || state.products[0];
+  countProductId = next ? next.id : null;
+  countDraft = '';
+  renderAll();
+  renderCountList();
+  renderCountValue();
+  showToast(`تم جرد ${product.title}: ${target}.`, 'success');
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   const { protocol, hostname } = window.location;
@@ -1051,6 +1416,8 @@ function registerServiceWorker() {
 }
 
 applyBranding();
+renderWelcome();
+buildCountPad();
 populateStaticSelects();
 reportDateInput.value = selectedReportDate;
 wireEvents();
@@ -1059,4 +1426,8 @@ registerServiceWorker();
 
 if (corrupted) {
   showToast('تعذر قراءة البيانات السابقة، تم بدء دفتر جديد.', 'warn');
+}
+
+if (!hasSeenTour()) {
+  openTour();
 }
