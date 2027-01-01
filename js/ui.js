@@ -1,3 +1,5 @@
+import { CONFIG, BASE_CURRENCY, ALT_CURRENCY, isAlternateCurrency } from './config.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const CATEGORY_ICON_PATHS = {
@@ -85,35 +87,53 @@ export function round2(num) {
   return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
 }
 
-export function convertFromIls(amountIls, currency, usdRate) {
-  const safeAmount = Number(amountIls) || 0;
-  if (currency === 'USD') {
-    const rate = Number(usdRate) > 0 ? Number(usdRate) : 3.7;
-    return round2(safeAmount / rate);
+function altRate(usdRate) {
+  const rate = Number(usdRate) > 0 ? Number(usdRate) : ALT_CURRENCY.rate;
+  return rate > 0 ? rate : 1;
+}
+
+export function convertFromIls(amountBase, currency, usdRate) {
+  const safeAmount = Number(amountBase) || 0;
+  if (isAlternateCurrency(currency)) {
+    return round2(safeAmount / altRate(usdRate));
   }
   return round2(safeAmount);
 }
 
 export function convertToIls(amountDisplay, currency, usdRate) {
   const safeAmount = Number(amountDisplay) || 0;
-  if (currency === 'USD') {
-    const rate = Number(usdRate) > 0 ? Number(usdRate) : 3.7;
-    return round2(safeAmount * rate);
+  if (isAlternateCurrency(currency)) {
+    return round2(safeAmount * altRate(usdRate));
   }
   return round2(safeAmount);
 }
 
-export function currencySymbol(currency) {
-  return currency === 'USD' ? '$' : '₪';
+export function currencySymbol(currency = BASE_CURRENCY.code) {
+  return isAlternateCurrency(currency) ? ALT_CURRENCY.symbol : BASE_CURRENCY.symbol;
 }
 
-export function formatMoney(amountIls, currency = 'ILS', usdRate = 3.7) {
-  const converted = convertFromIls(amountIls, currency, usdRate);
-  const fixed = converted.toFixed(2);
-  if (currency === 'USD') {
-    return `$${fixed}`;
-  }
-  return `${fixed} ₪`;
+export function formatMoney(amountBase, currency = BASE_CURRENCY.code, usdRate = ALT_CURRENCY.rate) {
+  const fixed = convertFromIls(amountBase, currency, usdRate).toFixed(2);
+  const c = isAlternateCurrency(currency) ? ALT_CURRENCY : BASE_CURRENCY;
+  return c.symbolBefore ? `${c.symbol}${fixed}` : `${fixed} ${c.symbol}`;
+}
+
+export function applyBranding() {
+  const { brand, theme } = CONFIG;
+  const root = document.documentElement;
+  if (theme && theme.primary) root.style.setProperty('--primary', theme.primary);
+  if (theme && theme.primaryHover) root.style.setProperty('--primary-hover', theme.primaryHover);
+  if (theme && theme.accent) root.style.setProperty('--accent', theme.accent);
+  if (theme && theme.accentHover) root.style.setProperty('--accent-hover', theme.accentHover);
+
+  const desc = document.querySelector('meta[name="description"]');
+  if (desc && brand.description) desc.setAttribute('content', brand.description);
+
+  const subtitle = document.getElementById('brand-subtitle');
+  if (subtitle && brand.subtitle) subtitle.textContent = brand.subtitle;
+
+  const welcomeTitle = document.getElementById('welcome-title');
+  if (welcomeTitle && brand.welcomeTitle) welcomeTitle.textContent = brand.welcomeTitle;
 }
 
 export function getLocalDateKey(dateInput = new Date()) {
