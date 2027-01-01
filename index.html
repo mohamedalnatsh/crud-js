@@ -40,6 +40,8 @@
         <span>تحميل بيانات تجريبية</span>
       </button>
 
+      <button type="button" id="guide-btn" class="btn btn-secondary btn-icon" aria-label="دليل الاستخدام" title="دليل الاستخدام">؟</button>
+
       <button type="button" id="currency-toggle-btn" class="btn btn-secondary" aria-label="تبديل العملة">
         <span id="currency-toggle-label">العملة: ₪ شيكل</span>
       </button>
@@ -80,15 +82,17 @@
 
   <main class="app-main">
     <section id="empty-welcome-banner" class="welcome-card no-print" hidden>
-      <div class="welcome-content">
+      <div class="welcome-hero">
+        <p class="welcome-kicker" id="welcome-tagline">كاشير متجرك، في جيبك.</p>
         <h2 id="welcome-title">مرحباً بك في دفتري</h2>
-        <p>
-          النظام يعمل بالكامل على جهازك بدون إنترنت. ابدأ بإضافة منتجاتك يدوياً، أو حمّل كتالوجاً تجريبياً لتجربة نقطة البيع والتقارير فوراً.
-        </p>
-      </div>
-      <div class="welcome-actions">
-        <button type="button" id="welcome-demo-btn" class="btn btn-accent">تحميل بيانات تجريبية</button>
-        <button type="button" id="welcome-add-btn" class="btn btn-primary">إضافة أول منتج</button>
+        <p class="welcome-lead" id="welcome-positioning">كاشير ومخزون عربي يعمل على هاتف أو لابتوب بلا إنترنت. بياناتك تبقى على جهازك، بلا حساب وبلا اشتراك.</p>
+        <ul class="welcome-benefits" id="welcome-benefits"></ul>
+        <p class="welcome-audience" id="welcome-audience">لبقالة أو الميني ماركت أو محل الهواتف والقرطاسية: جهاز واحد، وتلّة واحدة.</p>
+        <div class="welcome-actions">
+          <button type="button" id="welcome-add-btn" class="btn btn-primary">أضف أول منتج</button>
+          <button type="button" id="welcome-demo-btn" class="btn btn-accent">حمّل بيانات تجريبية</button>
+          <button type="button" id="welcome-guide-btn" class="btn btn-secondary">دليل الاستخدام</button>
+        </div>
       </div>
     </section>
 
@@ -155,6 +159,11 @@
             <span>إضافة منتج جديد</span>
           </button>
 
+          <div class="toolbar-actions">
+            <button type="button" id="receive-stock-btn" class="btn btn-secondary">استلام بضاعة</button>
+            <button type="button" id="stock-count-btn" class="btn btn-secondary">جرد المخزون</button>
+          </div>
+
           <div class="toolbar-filters">
             <input id="inv-search" type="search" class="input" placeholder="بحث في المخزون..." autocomplete="off" />
             <select id="inv-category-filter" class="input" aria-label="تصفية الفئة">
@@ -164,6 +173,47 @@
               <input id="inv-low-stock-only" type="checkbox" />
               <span>مخزون منخفض فقط</span>
             </label>
+          </div>
+        </div>
+
+        <div id="receive-panel" class="form-drawer" hidden>
+          <h2>استلام بضاعة</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="receive-product">المنتج</label>
+              <select id="receive-product" class="input"></select>
+            </div>
+            <div class="field">
+              <label for="receive-qty">الكمية الواردة</label>
+              <input id="receive-qty" type="number" class="input num" min="1" step="1" value="1" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="receive-save-btn" class="btn btn-primary">أضف للمخزون</button>
+            <button type="button" id="receive-cancel-btn" class="btn btn-secondary">إلغاء</button>
+          </div>
+        </div>
+
+        <div id="count-panel" class="form-drawer" hidden>
+          <h2>جرد المخزون</h2>
+          <p class="muted-text">اختر صنفاً، أدخل العدد الفعلي على الرف، ثم احفظ وانتقل للصنف التالي.</p>
+          <div class="count-layout">
+            <div class="count-list-wrap">
+              <input id="count-search" type="search" class="input" placeholder="ابحث بالاسم أو الرمز..." autocomplete="off" />
+              <div id="count-list" class="count-list"></div>
+            </div>
+            <div class="count-pad-wrap">
+              <div class="count-current">
+                <span>العدد المسجّل</span>
+                <strong id="count-recorded" class="num">—</strong>
+              </div>
+              <div class="count-value num" id="count-value">0</div>
+              <div class="count-pad" id="count-pad"></div>
+              <div class="form-actions">
+                <button type="button" id="count-save-btn" class="btn btn-primary" disabled>احفظ العدد</button>
+                <button type="button" id="count-close-btn" class="btn btn-secondary">إغلاق</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -204,6 +254,10 @@
               <div class="field">
                 <label for="prod-price" id="prod-price-label">سعر البيع (₪) <span class="req">*</span></label>
                 <input id="prod-price" type="number" class="input num" min="0.01" step="0.01" required placeholder="0.00" />
+              </div>
+
+              <div class="field margin-field">
+                <span class="margin-hint" id="prod-margin">الربح والهامش يظهران هنا بعد إدخال التكلفة والسعر.</span>
               </div>
 
               <div class="field">
@@ -345,6 +399,28 @@
   </main>
 
   <div id="toast-container" class="toast-container no-print" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="guide-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2 id="guide-title">دليل الاستخدام</h2>
+        <button type="button" id="guide-close-btn" class="btn btn-secondary btn-sm" aria-label="إغلاق الدليل">✕</button>
+      </div>
+      <div id="guide-body" class="guide-body"></div>
+    </div>
+  </div>
+
+  <div id="tour-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
+    <div class="modal-card">
+      <span id="tour-counter" class="tour-counter num">1 / 4</span>
+      <h2 id="tour-title">—</h2>
+      <p id="tour-text" class="tour-text"></p>
+      <div class="modal-actions">
+        <button type="button" id="tour-next-btn" class="btn btn-primary">التالي</button>
+        <button type="button" id="tour-skip-btn" class="btn btn-secondary">تخطّي</button>
+      </div>
+    </div>
+  </div>
 
   <div id="confirm-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
     <div class="modal-card">
