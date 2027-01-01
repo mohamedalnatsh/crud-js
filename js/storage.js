@@ -1,13 +1,16 @@
-export const STORAGE_KEY = 'daftari_pos_v1';
+import { CONFIG, BASE_CURRENCY, ALT_CURRENCY, currencyCodes, defaultCurrencyCode } from './config.js';
+
+export const STORAGE_KEY = CONFIG.storage.key;
+const ALLOWED_CURRENCIES = new Set(currencyCodes());
 
 export function createDefaultState() {
   return {
     version: 1,
     settings: {
-      shopName: 'دفتري',
-      currency: 'ILS',
-      usdRate: 3.7,
-      defaultMinStock: 5,
+      shopName: CONFIG.brand.shopName,
+      currency: defaultCurrencyCode(),
+      usdRate: ALT_CURRENCY.rate,
+      defaultMinStock: CONFIG.inventory.defaultMinStock,
     },
     products: [],
     sales: [],
@@ -30,9 +33,14 @@ export function sanitizeState(raw) {
       ? rawSettings.shopName.trim().slice(0, 50)
       : fallback.settings.shopName;
 
-  const currency = rawSettings.currency === 'USD' ? 'USD' : 'ILS';
+  const currency = ALLOWED_CURRENCIES.has(rawSettings.currency)
+    ? rawSettings.currency
+    : fallback.settings.currency;
   const usdRateNum = Number(rawSettings.usdRate);
-  const usdRate = Number.isFinite(usdRateNum) && usdRateNum > 0 ? Math.round(usdRateNum * 100) / 100 : 3.7;
+  const usdRate =
+    Number.isFinite(usdRateNum) && usdRateNum > 0
+      ? Math.round(usdRateNum * 100) / 100
+      : fallback.settings.usdRate;
   const minStockNum = Number(rawSettings.defaultMinStock);
   const defaultMinStock =
     Number.isInteger(minStockNum) && minStockNum >= 0 ? minStockNum : fallback.settings.defaultMinStock;
@@ -113,121 +121,31 @@ export function estimateStorageKB() {
 }
 
 export function buildDemoState(existingSettings) {
-  const now = new Date();
-  const isoNow = now.toISOString();
+  const isoNow = new Date().toISOString();
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const defaults = createDefaultState();
 
-  const products = [
-    {
-      id: 'prd_demo_1',
-      sku: 'EL-101',
-      title: 'شاحن سريع Type-C 20W',
-      category: 'إلكترونيات',
-      colorTag: 'blue',
-      costPrice: 18,
-      sellPrice: 30,
-      stock: 14,
-      minStock: 4,
-      updatedAt: isoNow,
-    },
-    {
-      id: 'prd_demo_2',
-      sku: 'EL-102',
-      title: 'كابل شحن مضفر 1.5م',
-      category: 'إلكترونيات',
-      colorTag: 'blue',
-      costPrice: 7,
-      sellPrice: 15,
-      stock: 3,
-      minStock: 5,
-      updatedAt: isoNow,
-    },
-    {
-      id: 'prd_demo_3',
-      sku: 'DR-201',
-      title: 'قهوة عربية سريعة التحضير',
-      category: 'مشروبات',
-      colorTag: 'amber',
-      costPrice: 11,
-      sellPrice: 18,
-      stock: 22,
-      minStock: 6,
-      updatedAt: isoNow,
-    },
-    {
-      id: 'prd_demo_4',
-      sku: 'GR-301',
-      title: 'زيت زيتون بكر 1 لتر',
-      category: 'بقالة',
-      colorTag: 'emerald',
-      costPrice: 38,
-      sellPrice: 50,
-      stock: 8,
-      minStock: 3,
-      updatedAt: isoNow,
-    },
-    {
-      id: 'prd_demo_5',
-      sku: 'ST-401',
-      title: 'دفتر سلك جامعي 200 ورقة',
-      category: 'قرطاسية',
-      colorTag: 'violet',
-      costPrice: 6,
-      sellPrice: 12,
-      stock: 4,
-      minStock: 5,
-      updatedAt: isoNow,
-    },
-    {
-      id: 'prd_demo_6',
-      sku: 'CL-501',
-      title: 'سائل جلي مركز 750 مل',
-      category: 'منظفات',
-      colorTag: 'rose',
-      costPrice: 8,
-      sellPrice: 14,
-      stock: 16,
-      minStock: 4,
-      updatedAt: isoNow,
-    },
-  ];
+  const products = clone(CONFIG.demo.products).map((p) => ({
+    minStock: defaults.settings.defaultMinStock,
+    ...p,
+    updatedAt: isoNow,
+  }));
 
-  const sales = [
-    {
-      id: 'sal_demo_1',
-      createdAt: isoNow,
-      items: [
-        {
-          productId: 'prd_demo_1',
-          sku: 'EL-101',
-          title: 'شاحن سريع Type-C 20W',
-          qty: 1,
-          unitCost: 18,
-          unitPrice: 30,
-        },
-        {
-          productId: 'prd_demo_3',
-          sku: 'DR-201',
-          title: 'قهوة عربية سريعة التحضير',
-          qty: 2,
-          unitCost: 11,
-          unitPrice: 18,
-        },
-      ],
-      discount: 2,
-      total: 64,
-      profit: 24,
-      status: 'completed',
-      voidedAt: null,
-    },
-  ];
+  const sales = clone(CONFIG.demo.sales).map((sale) => ({
+    createdAt: isoNow,
+    voidedAt: null,
+    ...sale,
+  }));
 
   return {
     version: 1,
     settings: {
-      shopName: existingSettings?.shopName || 'دفتري',
-      currency: existingSettings?.currency === 'USD' ? 'USD' : 'ILS',
-      usdRate: existingSettings?.usdRate > 0 ? existingSettings.usdRate : 3.7,
-      defaultMinStock: 5,
+      shopName: existingSettings?.shopName || defaults.settings.shopName,
+      currency: ALLOWED_CURRENCIES.has(existingSettings?.currency)
+        ? existingSettings.currency
+        : defaults.settings.currency,
+      usdRate: existingSettings?.usdRate > 0 ? existingSettings.usdRate : defaults.settings.usdRate,
+      defaultMinStock: defaults.settings.defaultMinStock,
     },
     products,
     sales,
