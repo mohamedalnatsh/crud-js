@@ -28,6 +28,7 @@ import {
   voidSale,
 } from './pos.js';
 import { getDailySummary } from './reports.js';
+import { renderReceiptHTML } from './receipt.js';
 import {
   buildDemoState,
   createDefaultState,
@@ -173,6 +174,16 @@ const countPadEl = document.getElementById('count-pad');
 const countSaveBtn = document.getElementById('count-save-btn');
 const countCloseBtn = document.getElementById('count-close-btn');
 const prodMarginEl = document.getElementById('prod-margin');
+const todaySalesEl = document.getElementById('today-sales');
+const todayCountEl = document.getElementById('today-count');
+const todayProfitEl = document.getElementById('today-profit');
+const prodPhotoInput = document.getElementById('prod-photo');
+const prodPhotoPreview = document.getElementById('prod-photo-preview');
+const prodPhotoRemove = document.getElementById('prod-photo-remove');
+const receiptModal = document.getElementById('receipt-modal');
+const receiptSheet = document.getElementById('receipt-sheet');
+const receiptPrintBtn = document.getElementById('receipt-print-btn');
+const receiptCloseBtn = document.getElementById('receipt-close-btn');
 
 function populateStaticSelects() {
   for (const cat of CATEGORIES) {
@@ -258,13 +269,9 @@ function renderPosGrid() {
 
   if (filtered.length === 0) {
     posProductGrid.replaceChildren(
-      el('div', {
-        className: 'empty-state',
-        textContent:
-          state.products.length === 0
-            ? 'لا توجد منتجات بعد. أضف منتجات من تبويب المخزون أو حمّل البيانات التجريبية.'
-            : 'لا توجد منتجات مطابقة لبحثك.',
-      })
+      state.products.length === 0
+        ? emptyState('لا منتجات بعد', 'أضف أول منتج من تبويب المخزون، أو حمّل بيانات تجريبية لتجربة البيع.')
+        : emptyState('لا نتائج مطابقة', 'جرّب كلمة أخرى أو اختر «الكل» في الفئات.')
     );
     return;
   }
@@ -294,6 +301,9 @@ function renderPosGrid() {
         ),
         el('span', { className: `${pillClass} num`, textContent: stockText })
       ),
+      product.photo
+        ? el('img', { className: 'pos-card-photo', src: product.photo, alt: '', loading: 'lazy' })
+        : null,
       el('div', { className: 'pos-card-title', textContent: product.title }),
       el(
         'div',
@@ -400,13 +410,9 @@ function renderInventoryList() {
 
   if (filtered.length === 0) {
     inventoryList.replaceChildren(
-      el('div', {
-        className: 'empty-state',
-        textContent:
-          state.products.length === 0
-            ? 'المخزون فارغ حالياً. اضغط "إضافة منتج جديد" للبدء.'
-            : 'لا توجد نتائج مطابقة للتصفية الحالية.',
-      })
+      state.products.length === 0
+        ? emptyState('المخزون فارغ', 'اضغط «إضافة منتج جديد» وأدخل أول صنف: الاسم، الرمز، التكلفة وسعر البيع.')
+        : emptyState('لا نتائج مطابقة', 'عدّل البحث أو الفئة، أو أطفئ «مخزون منخفض فقط».')
     );
     return;
   }
@@ -432,6 +438,9 @@ function renderInventoryList() {
             { className: `category-badge tag-${product.colorTag || 'slate'}` },
             createCategoryIcon(product.category)
           ),
+          product.photo
+            ? el('img', { className: 'inv-thumb', src: product.photo, alt: '', loading: 'lazy' })
+            : null,
           el(
             'div',
             {},
@@ -613,6 +622,7 @@ function renderReports() {
 
 function renderAll() {
   renderTopbarAndBadges();
+  renderTodayStrip();
   renderPosChips();
   renderPosGrid();
   renderCart();
@@ -637,6 +647,8 @@ function showFormErrors(box, errors) {
 
 function openProductFormForCreate() {
   editingProductId = null;
+  pendingPhoto = '';
+  renderPhotoPreview();
   productForm.reset();
   prodIdInput.value = '';
   prodMinStockInput.value = String(state.settings.defaultMinStock);
@@ -650,6 +662,8 @@ function openProductFormForCreate() {
 
 function openProductFormForEdit(product) {
   editingProductId = product.id;
+  pendingPhoto = product.photo || '';
+  renderPhotoPreview();
   const { currency, usdRate } = state.settings;
   prodIdInput.value = product.id;
   prodTitleInput.value = product.title;
@@ -708,6 +722,7 @@ function handleCommitSale() {
   reportDateInput.value = selectedReportDate;
   renderAll();
   showToast('تم تسجيل البيع وتحديث المخزون بنجاح.', 'success');
+  if (res.sale) showReceipt(res.sale);
 }
 
 async function handleVoidSale(sale) {
@@ -873,6 +888,16 @@ function wireEvents() {
   if (countSaveBtn) countSaveBtn.addEventListener('click', handleCountSave);
   if (countSearchInput) countSearchInput.addEventListener('input', renderCountList);
 
+  if (prodPhotoInput) prodPhotoInput.addEventListener('change', handlePhotoChange);
+  if (prodPhotoRemove) prodPhotoRemove.addEventListener('click', handlePhotoRemove);
+  if (receiptCloseBtn) receiptCloseBtn.addEventListener('click', closeReceipt);
+  if (receiptPrintBtn) receiptPrintBtn.addEventListener('click', printReceipt);
+  if (receiptModal) {
+    receiptModal.addEventListener('click', (event) => {
+      if (event.target === receiptModal) closeReceipt();
+    });
+  }
+
   if (productForm) {
     productForm.addEventListener('input', (event) => {
       if (event.target === prodCostInput || event.target === prodPriceInput) updateMarginHint();
@@ -930,6 +955,7 @@ function wireEvents() {
       sellPrice: prodPriceInput.value.trim() === '' ? NaN : prodPriceInput.value,
       stock: prodStockInput.value.trim() === '' ? NaN : prodStockInput.value,
       minStock: prodMinStockInput.value.trim() === '' ? NaN : prodMinStockInput.value,
+      photo: pendingPhoto,
     };
 
     const res = upsertProduct(state, payload, editingProductId);
@@ -1114,6 +1140,8 @@ const TOUR_KEY = 'daftari_tour_seen_v1';
 let tourIndex = 0;
 let countProductId = null;
 let countDraft = '';
+let pendingPhoto = '';
+let lastSale = null;
 
 function hasSeenTour() {
   try {
@@ -1398,6 +1426,110 @@ function handleCountSave() {
   renderCountList();
   renderCountValue();
   showToast(`تم جرد ${product.title}: ${target}.`, 'success');
+}
+
+
+function emptyState(title, text) {
+  return el(
+    'div',
+    { className: 'empty-state' },
+    el('strong', { textContent: title }),
+    el('span', { textContent: text })
+  );
+}
+
+function renderTodayStrip() {
+  if (!todaySalesEl) return;
+  const summary = getDailySummary(state, getLocalDateKey());
+  const { currency, usdRate } = state.settings;
+  todaySalesEl.textContent = formatMoney(summary.salesTotalIls, currency, usdRate);
+  todayCountEl.textContent = String(summary.salesCount);
+  todayProfitEl.textContent = formatMoney(summary.profitTotalIls, currency, usdRate);
+}
+
+function renderPhotoPreview() {
+  if (!prodPhotoPreview || !prodPhotoRemove) return;
+  if (pendingPhoto) {
+    prodPhotoPreview.src = pendingPhoto;
+    prodPhotoPreview.hidden = false;
+    prodPhotoRemove.hidden = false;
+  } else {
+    prodPhotoPreview.removeAttribute('src');
+    prodPhotoPreview.hidden = true;
+    prodPhotoRemove.hidden = true;
+  }
+}
+
+function compressImage(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const max = 480;
+        const scale = Math.min(1, max / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext('2d');
+        if (!context) {
+          resolve('');
+          return;
+        }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        try {
+          resolve(canvas.toDataURL('image/jpeg', 0.6));
+        } catch {
+          resolve('');
+        }
+      };
+      image.onerror = () => resolve('');
+      image.src = reader.result;
+    };
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handlePhotoChange(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    showToast('اختر ملف صورة.', 'error');
+    return;
+  }
+  const dataUrl = await compressImage(file);
+  if (!dataUrl) {
+    showToast('تعذر قراءة الصورة.', 'error');
+    return;
+  }
+  pendingPhoto = dataUrl;
+  renderPhotoPreview();
+}
+
+function handlePhotoRemove() {
+  pendingPhoto = '';
+  if (prodPhotoInput) prodPhotoInput.value = '';
+  renderPhotoPreview();
+}
+
+function showReceipt(sale) {
+  if (!receiptModal || !receiptSheet || !sale) return;
+  lastSale = sale;
+  receiptSheet.innerHTML = renderReceiptHTML(sale, state.settings);
+  receiptModal.hidden = false;
+}
+
+function closeReceipt() {
+  if (receiptModal) receiptModal.hidden = true;
+}
+
+function printReceipt() {
+  if (!lastSale) return;
+  receiptSheet.innerHTML = renderReceiptHTML(lastSale, state.settings);
+  document.body.classList.add('receipt-printing');
+  window.print();
+  window.setTimeout(() => document.body.classList.remove('receipt-printing'), 600);
 }
 
 function registerServiceWorker() {
