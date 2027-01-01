@@ -1,91 +1,354 @@
-<!-- 
- 
-CRUD operations
-C : Create 
-R : read
-U :update
-D: Delete
-
-
--->
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CRUDS</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-
-  <body>
-    <div class="crud">
-      <div class="head">
-        <h2>crud</h2>
-        <p>PRODUCT MANAGEMENT</p>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="دفتري - نظام إدارة المخزون ونقطة البيع بدون إنترنت للمتاجر الصغيرة" />
+  <title>دفتري | إدارة المخزون ونقطة البيع</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          <path d="M8 7h8" />
+          <path d="M8 11h6" />
+        </svg>
       </div>
-
-      <div class="inputs">
-        <input type="text" id="title" placeholder="title" />
-        <div class="price">
-          <input
-            onkeyup="calcTotal()"
-            type="number"
-            id="price"
-            placeholder="price"
-          />
-          <input
-            onkeyup="calcTotal()"
-            type="number"
-            id="taxes"
-            placeholder="taxes"
-          />
-          <input
-            onkeyup="calcTotal()"
-            type="number"
-            id="ads"
-            placeholder="ads"
-          />
-          <input
-            onkeyup="calcTotal()"
-            type="number"
-            id="discount"
-            placeholder="discount"
-          />
-          <small id="total"></small>
-        </div>
-        <input type="number" id="count" placeholder="count" />
-        <input type="text" id="category" placeholder="category" />
-        <button id="create">Create</button>
-      </div>
-      <div class="outputs">
-        <div class="searchBlock">
-          <input type="text" id="search" placeholder="search" />
-          <div class="btnSearch">
-            <button id="searchTitle">Search By Title</button>
-            <button id="searchCategory">Search By Category</button>
-          </div>
-        </div>
-      </div>
-      <div class="outputs">
-        <table>
-          <tr>
-            <th>id</th>
-            <th>title</th>
-            <th>price</th>
-            <th>taxes</th>
-            <th>ads</th>
-            <th>discount</th>
-            <th>total</th>
-            <th>category</th>
-
-            <th>update</th>
-            <th>delete</th>
-          </tr>
-          <tbody id="allData"></tbody>
-        </table>
+      <div>
+        <h1 id="shop-name-display" class="brand-title">دفتري</h1>
+        <p class="brand-subtitle">نقطة بيع ومخزون بدون إنترنت</p>
       </div>
     </div>
 
-    <script src="crud.js"></script>
-  </body>
+    <div class="topbar-actions">
+      <button type="button" id="load-demo-btn" class="btn btn-accent" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 3v12" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M5 21h14" />
+        </svg>
+        <span>تحميل بيانات تجريبية</span>
+      </button>
+
+      <button type="button" id="currency-toggle-btn" class="btn btn-secondary" aria-label="تبديل العملة">
+        <span id="currency-toggle-label">العملة: ₪ شيكل</span>
+      </button>
+
+      <span id="storage-badge" class="storage-pill" title="استهلاك التخزين المحلي">0 KB</span>
+    </div>
+  </header>
+
+  <nav class="tabbar no-print" aria-label="الأقسام الرئيسية">
+    <button type="button" class="tab-btn is-active" data-tab="pos" aria-controls="tab-pos" aria-selected="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="9" cy="20" r="1.5" />
+        <circle cx="17" cy="20" r="1.5" />
+        <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H7" />
+      </svg>
+      <span>نقطة البيع</span>
+      <span id="cart-nav-badge" class="nav-badge" hidden>0</span>
+    </button>
+
+    <button type="button" class="tab-btn" data-tab="inventory" aria-controls="tab-inventory" aria-selected="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </svg>
+      <span>المخزون</span>
+      <span id="low-stock-nav-badge" class="nav-badge nav-badge-warn" hidden>0</span>
+    </button>
+
+    <button type="button" class="tab-btn" data-tab="reports" aria-controls="tab-reports" aria-selected="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M3 3v18h18" />
+        <path d="M7 14l4-4 3 3 5-6" />
+      </svg>
+      <span>التقارير والنسخ</span>
+    </button>
+  </nav>
+
+  <main class="app-main">
+    <section id="empty-welcome-banner" class="welcome-card no-print" hidden>
+      <div class="welcome-content">
+        <h2>مرحباً بك في دفتري</h2>
+        <p>
+          النظام يعمل بالكامل على جهازك بدون إنترنت. ابدأ بإضافة منتجاتك يدوياً، أو حمّل كتالوجاً تجريبياً لتجربة نقطة البيع والتقارير فوراً.
+        </p>
+      </div>
+      <div class="welcome-actions">
+        <button type="button" id="welcome-demo-btn" class="btn btn-accent">تحميل بيانات تجريبية</button>
+        <button type="button" id="welcome-add-btn" class="btn btn-primary">إضافة أول منتج</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: POS -->
+    <section id="tab-pos" class="tab-panel no-print" role="tabpanel">
+      <div class="pos-layout">
+        <div class="pos-catalog card">
+          <div class="panel-header">
+            <h2>المنتجات المتاحة</h2>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input id="pos-search" type="search" class="input" placeholder="ابحث بالاسم أو رمز SKU..." autocomplete="off" />
+            </div>
+          </div>
+
+          <div id="pos-category-chips" class="chip-row" role="group" aria-label="تصفية حسب الفئة"></div>
+          <div id="pos-product-grid" class="pos-grid"></div>
+        </div>
+
+        <aside class="pos-cart card" aria-label="فاتورة البيع الحالية">
+          <div class="panel-header">
+            <h2>سلة البيع</h2>
+            <button type="button" id="clear-cart-btn" class="btn btn-ghost btn-sm" disabled>إفراغ السلة</button>
+          </div>
+
+          <div id="pos-cart-list" class="cart-list"></div>
+
+          <div class="cart-summary">
+            <div class="summary-row">
+              <span>المجموع الفرعي</span>
+              <strong id="pos-subtotal" class="num">0.00 ₪</strong>
+            </div>
+
+            <div class="summary-row summary-input-row">
+              <label for="pos-discount-input" id="pos-discount-label">الخصم (₪)</label>
+              <input id="pos-discount-input" type="number" min="0" step="0.5" value="0" class="input input-compact num" />
+            </div>
+
+            <div class="summary-row summary-total">
+              <span>الإجمالي النهائي</span>
+              <strong id="pos-total" class="num">0.00 ₪</strong>
+            </div>
+
+            <button type="button" id="commit-sale-btn" class="btn btn-primary btn-block" disabled>
+              إتمام البيع وتحديث المخزون
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVENTORY -->
+    <section id="tab-inventory" class="tab-panel no-print" role="tabpanel" hidden>
+      <div class="card">
+        <div class="toolbar">
+          <button type="button" id="toggle-product-form-btn" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg>
+            <span>إضافة منتج جديد</span>
+          </button>
+
+          <div class="toolbar-filters">
+            <input id="inv-search" type="search" class="input" placeholder="بحث في المخزون..." autocomplete="off" />
+            <select id="inv-category-filter" class="input" aria-label="تصفية الفئة">
+              <option value="all">كل الفئات</option>
+            </select>
+            <label class="checkbox-pill">
+              <input id="inv-low-stock-only" type="checkbox" />
+              <span>مخزون منخفض فقط</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="product-form-card" class="form-drawer" hidden>
+          <h2 id="product-form-heading">إضافة منتج</h2>
+          <form id="product-form" novalidate>
+            <input type="hidden" id="prod-id" />
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="prod-title">اسم المنتج <span class="req">*</span></label>
+                <input id="prod-title" type="text" class="input" maxlength="80" required placeholder="مثال: شاحن Type-C 20W" />
+              </div>
+
+              <div class="field">
+                <label for="prod-sku">رمز المنتج (SKU) <span class="req">*</span></label>
+                <div class="input-with-btn">
+                  <input id="prod-sku" type="text" class="input num" maxlength="32" required placeholder="مثال: EL-101" />
+                  <button type="button" id="generate-sku-btn" class="btn btn-secondary">توليد</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="prod-category">الفئة <span class="req">*</span></label>
+                <select id="prod-category" class="input" required></select>
+              </div>
+
+              <div class="field">
+                <label for="prod-color">لون البطاقة</label>
+                <select id="prod-color" class="input"></select>
+              </div>
+
+              <div class="field">
+                <label for="prod-cost" id="prod-cost-label">سعر التكلفة (₪) <span class="req">*</span></label>
+                <input id="prod-cost" type="number" class="input num" min="0.01" step="0.01" required placeholder="0.00" />
+              </div>
+
+              <div class="field">
+                <label for="prod-price" id="prod-price-label">سعر البيع (₪) <span class="req">*</span></label>
+                <input id="prod-price" type="number" class="input num" min="0.01" step="0.01" required placeholder="0.00" />
+              </div>
+
+              <div class="field">
+                <label for="prod-stock">الكمية بالمخزون <span class="req">*</span></label>
+                <input id="prod-stock" type="number" class="input num" min="0" step="1" required placeholder="0" />
+              </div>
+
+              <div class="field">
+                <label for="prod-min-stock">حد تنبيه النقص <span class="req">*</span></label>
+                <input id="prod-min-stock" type="number" class="input num" min="0" step="1" value="5" required />
+              </div>
+            </div>
+
+            <div id="prod-form-error" class="form-error" role="alert" hidden></div>
+
+            <div class="form-actions">
+              <button type="submit" id="prod-submit-btn" class="btn btn-primary">حفظ المنتج</button>
+              <button type="button" id="prod-cancel-btn" class="btn btn-secondary">إلغاء</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="inventory-list" class="inventory-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REPORTS & BACKUP -->
+    <section id="tab-reports" class="tab-panel" role="tabpanel" hidden>
+      <div id="daily-summary-print-area" class="card">
+        <div id="print-header" class="print-only">
+          <h2 id="print-shop-name">دفتري</h2>
+          <p id="print-date"></p>
+        </div>
+
+        <div class="panel-header no-print">
+          <h2>ملخص المبيعات والتقارير</h2>
+          <div class="report-controls">
+            <label for="report-date" class="sr-only">تاريخ التقرير</label>
+            <input id="report-date" type="date" class="input num" />
+            <button type="button" id="print-report-btn" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 9V2h12v7" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              <span>طباعة الملخص اليومي</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">مبيعات اليوم</span>
+            <strong id="kpi-sales-total" class="kpi-value num">0.00 ₪</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">صافي الربح التقديري</span>
+            <strong id="kpi-profit-total" class="kpi-value kpi-positive num">0.00 ₪</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">عدد الفواتير</span>
+            <strong id="kpi-sales-count" class="kpi-value num">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">أصناف منخفضة المخزون</span>
+            <strong id="kpi-low-stock-count" class="kpi-value kpi-warn num">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">قيمة المخزون (بالتكلفة)</span>
+            <strong id="kpi-inventory-value" class="kpi-value num">0.00 ₪</strong>
+          </article>
+        </div>
+
+        <div class="reports-split">
+          <section class="sub-panel">
+            <h3>فواتير اليوم المحدد</h3>
+            <div id="reports-sales-list" class="sales-list"></div>
+          </section>
+
+          <section class="sub-panel">
+            <h3>تنبيهات انخفاض المخزون</h3>
+            <div id="reports-low-stock-list" class="low-stock-list"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="reports-tools-grid no-print">
+        <section class="card">
+          <h2>إعدادات المتجر وسعر الصرف</h2>
+          <form id="settings-form" class="settings-form" novalidate>
+            <div class="field">
+              <label for="setting-shop-name">اسم المتجر</label>
+              <input id="setting-shop-name" type="text" class="input" maxlength="50" required />
+            </div>
+            <div class="field">
+              <label for="setting-usd-rate">سعر صرف الدولار (1$ بالشيكل)</label>
+              <input id="setting-usd-rate" type="number" class="input num" min="0.1" step="0.01" required />
+            </div>
+            <button type="submit" id="save-settings-btn" class="btn btn-primary">حفظ الإعدادات</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>التصدير والنسخ الاحتياطي</h2>
+          <p class="muted-text">
+            ملفات CSV مرمزة بـ UTF-8 BOM لتفتح باللغة العربية بشكل سليم في Excel.
+          </p>
+
+          <div class="backup-actions">
+            <button type="button" id="export-products-csv-btn" class="btn btn-secondary">تصدير المنتجات (CSV)</button>
+            <button type="button" id="export-sales-csv-btn" class="btn btn-secondary">تصدير المبيعات (CSV)</button>
+            <button type="button" id="export-json-btn" class="btn btn-accent">نسخة احتياطية كاملة (JSON)</button>
+          </div>
+
+          <div class="import-group">
+            <div class="import-row">
+              <label for="import-csv-input" class="file-label">استيراد منتجات من CSV:</label>
+              <input id="import-csv-input" type="file" accept=".csv,text/csv" class="input" />
+              <button type="button" id="import-csv-btn" class="btn btn-secondary">استيراد CSV</button>
+            </div>
+            <div id="import-errors-box" class="form-error" role="alert" hidden></div>
+
+            <div class="import-row">
+              <label for="import-json-input" class="file-label">استعادة نسخة احتياطية JSON:</label>
+              <input id="import-json-input" type="file" accept=".json,application/json" class="input" />
+              <button type="button" id="import-json-btn" class="btn btn-secondary">استعادة JSON</button>
+            </div>
+          </div>
+
+          <div class="danger-zone">
+            <button type="button" id="clear-all-data-btn" class="btn btn-danger">مسح جميع البيانات المحلية</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container no-print" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="confirm-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div class="modal-card">
+      <h2 id="confirm-title">تأكيد الإجراء</h2>
+      <p id="confirm-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-accept-btn" class="btn btn-primary">تأكيد</button>
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
 </html>
