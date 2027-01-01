@@ -180,7 +180,7 @@ function renderTopbarAndBadges() {
 
   if (settingRateField) settingRateField.hidden = !ALT_CURRENCY.enabled;
   if (settingRateLabel) {
-    settingRateLabel.textContent = `سعر صرف ${ALT_CURRENCY.label} (1 ${ALT_CURRENCY.code} = ? ${BASE_CURRENCY.code})`;
+    settingRateLabel.textContent = `سعر صرف ${ALT_CURRENCY.label} (1 ${ALT_CURRENCY.label} = كم ${BASE_CURRENCY.label})`;
   }
   storageBadge.textContent = `${estimateStorageKB()} KB`;
 
