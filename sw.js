@@ -1,10 +1,11 @@
-const CACHE_NAME = 'daftari-pos-shell-v1';
+const CACHE_NAME = 'daftari-pos-shell-v2';
 
 const APP_SHELL = [
   './',
   './index.html',
   './style.css',
   './manifest.webmanifest',
+  './js/config.js',
   './js/app.js',
   './js/storage.js',
   './js/ui.js',
