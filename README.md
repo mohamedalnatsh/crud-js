@@ -1,65 +1,79 @@
-🛒 CRUDS - Product Management System
-A simple and self-contained web application designed for managing a product database using the fundamental CRUD operations (Create, Read, Update, Delete). It features local data persistence using the browser's Local Storage.
+# CRUDS | Product Management
 
-✨ Key Features
-Full CRUD Functionality: Ability to add new products, display them in a table, modify their data, and permanently delete them.
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Live Demo](https://img.shields.io/badge/Live%20Demo-2F855A?style=flat-square&logo=githubpages&logoColor=white)
 
-Smart Price Calculation: Automatic calculation of the total product price based on: (Price + Taxes + Ads) minus the Discount.
+🌐 [العربية](README.ar.md)
 
-Local Data Persistence: All product data is saved permanently in the user's browser using Local Storage, preventing data loss upon page refresh or closing the browser.
+A small vanilla-JavaScript product manager: add products, edit them in place, delete them and search by title or category, with everything saved in the browser.
 
-Advanced Search: Products can be searched either by Title or by Category using dedicated buttons.
+**[Open the live demo](https://mohamedalnatsh.github.io/crud-js/)**
 
-User Interface: A simple, clean dark-themed interface focused on easy data entry and review.
+---
 
-🛠️ Technologies Used
-This project is built purely using fundamental Front-End technologies:
+## Overview
 
-HTML5: For structuring the application's form, input fields, and the results table.
+The classic CRUD exercise taken to a usable little tool. The form takes a title, category, price, taxes, ads, discount and count, and calculates the total as you type. Rows render into a table where each one can be edited or deleted, and the whole list is stored in `localStorage` so a refresh does not lose it.
 
-CSS3: For styling, applying the dark theme, and creating interactive visual elements.
+## Features
 
-JavaScript (Vanilla JS): The core logic engine responsible for all interactive features (CRUD and calculation logic).
+- **Create, read, update, delete**, one table, one form, no page reloads.
+- **Automatic total**, `calcTotal()` computes `(price + taxes + ads) − discount` on every keystroke.
+- **Quantity on create**, a count field adds several copies of the same product in one go.
+- **Search**, filter the table by title or by category with a dedicated button for each.
+- **Local persistence**, the product list is saved in the browser's Local Storage.
+- **Dark interface**, a compact dark theme built for fast data entry.
 
-🚀 How to Run the Project
-Clone the Repository:
+## Tech Stack
 
-Bash
+| Area | Stack |
+| :--- | :--- |
+| Markup | HTML5 |
+| Styling | CSS3 |
+| Logic | Vanilla JavaScript (`crud.js`) |
+| Storage | Web Storage API (`localStorage`) |
+| Hosting | GitHub Pages |
 
-git clone [https://github.com/mohamedalnatsh/crud_js-main/]
-Open the File:
+## Getting Started
 
-Navigate to the project folder.
+No build step and no dependencies. Clone the repository:
 
-Open the index.html file directly in your web browser (Chrome, Firefox, etc.).
+```bash
+git clone https://github.com/mohamedalnatsh/crud-js.git
+cd crud-js
+```
 
-📝 Usage Guide
-1. Create a New Product
-Fill out the fields in the Inputs section (Title, Price, Taxes, Ads, Discount).
+Open `index.html` directly in a browser, or serve the folder locally:
 
-Note: The Total field updates automatically using the calcTotal() function.
+```bash
+python -m http.server 8000
+```
 
-Enter the Count to specify how many copies of the product should be added.
+Then visit <http://localhost:8000>.
 
-Click the Create button.
+## Usage
 
-2. Search for Products
-Use the Search input field in the Outputs section.
+1. **Create**, fill in the inputs (title, category, price, taxes, ads, discount, count). The total updates automatically; press **Create**.
+2. **Search**, type in the search box and choose **Search By Title** or **Search By Category**.
+3. **Update**, press **Update** on a row, change the values, then confirm.
+4. **Delete**, press **Delete** on a row to remove it for good.
 
-Select the search criteria by clicking:
+## Project Structure
 
-Search By Title
+```text
+crud-js/
+├── index.html      # form, search controls, results table
+├── style.css       # dark theme
+└── crud.js         # CRUD logic, total calculation, search, local storage
+```
 
-Search By Category
+## Author
 
-3. Update a Product
-In the data table, click the Update button next to the product you wish to modify.
+**Mohamed Abdalnabi (AL-Natsha)**, front-end and software developer.
 
-The product's data will be loaded into the input fields (the count field is hidden during update mode).
+- GitHub: [@mohamedalnatsh](https://github.com/mohamedalnatsh)
+- Portfolio: [mohamedalnatsh.github.io/portfolio](https://mohamedalnatsh.github.io/portfolio/)
+- Email: [mohamed.alnatsh@gmail.com](mailto:mohamed.alnatsh@gmail.com)
 
-Modify the required values (the Create button text will change to Update).
+## License
 
-Click the Update button to save the changes.
-
-4. Delete a Product
-In the data table, click the Delete button to permanently remove the corresponding product entry.
+No license file is included in this repository. Ask the author before reusing the code.
