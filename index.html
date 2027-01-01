@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
+  <!-- التخصيص كله في js/config.js. خطوات التسليم في docs/HANDOVER.md -->
   <header class="topbar no-print">
     <div class="topbar-brand">
       <div class="brand-logo" aria-hidden="true">
@@ -25,7 +26,7 @@
       </div>
       <div>
         <h1 id="shop-name-display" class="brand-title">دفتري</h1>
-        <p class="brand-subtitle">نقطة بيع ومخزون بدون إنترنت</p>
+        <p class="brand-subtitle" id="brand-subtitle">نقطة بيع ومخزون بدون إنترنت</p>
       </div>
     </div>
 
@@ -80,7 +81,7 @@
   <main class="app-main">
     <section id="empty-welcome-banner" class="welcome-card no-print" hidden>
       <div class="welcome-content">
-        <h2>مرحباً بك في دفتري</h2>
+        <h2 id="welcome-title">مرحباً بك في دفتري</h2>
         <p>
           النظام يعمل بالكامل على جهازك بدون إنترنت. ابدأ بإضافة منتجاتك يدوياً، أو حمّل كتالوجاً تجريبياً لتجربة نقطة البيع والتقارير فوراً.
         </p>
@@ -297,11 +298,14 @@
               <label for="setting-shop-name">اسم المتجر</label>
               <input id="setting-shop-name" type="text" class="input" maxlength="50" required />
             </div>
-            <div class="field">
-              <label for="setting-usd-rate">سعر صرف الدولار (1$ بالشيكل)</label>
+            <div class="field" id="setting-rate-field">
+              <label for="setting-usd-rate" id="setting-usd-rate-label">سعر صرف الدولار (1$ بالشيكل)</label>
               <input id="setting-usd-rate" type="number" class="input num" min="0.1" step="0.01" required />
             </div>
-            <button type="submit" id="save-settings-btn" class="btn btn-primary">حفظ الإعدادات</button>
+            <div class="settings-actions">
+              <button type="submit" id="save-settings-btn" class="btn btn-primary">حفظ الإعدادات</button>
+              <button type="button" id="reset-demo-btn" class="btn btn-secondary">إعادة تعيين بيانات العرض</button>
+            </div>
           </form>
         </section>
 

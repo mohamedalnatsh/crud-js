@@ -13,6 +13,12 @@
 
 ---
 
+## Customisation and handover
+
+Everything a buyer customises lives in one file: `js/config.js` — shop name, colours, currency and exchange rate, categories, and the demo catalogue. The full handover steps (icons, `manifest.webmanifest`, clearing demo data, deployment, checklist) are in [docs/HANDOVER.md](./docs/HANDOVER.md), and the licence in [LICENSE.md](./LICENSE.md).
+
+---
+
 ## What It Does
 
 - **Point of Sale (`نقطة البيع`):** Search by product name or SKU, filter by category, tap cards to add items to the active receipt, apply a discount, and complete a sale with **atomic stock deduction** (quantities exceeding available stock are refused).

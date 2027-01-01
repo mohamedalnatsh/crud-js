@@ -1,16 +1,9 @@
+import { CONFIG } from './config.js';
 import { saveStore } from './storage.js';
 import { convertToIls, round2 } from './ui.js';
 
-export const CATEGORIES = ['بقالة', 'مشروبات', 'إلكترونيات', 'قرطاسية', 'منظفات', 'أخرى'];
-
-export const COLOR_TAGS = [
-  { id: 'emerald', label: 'أخضر' },
-  { id: 'blue', label: 'أزرق' },
-  { id: 'amber', label: 'ذهبي' },
-  { id: 'rose', label: 'أحمر' },
-  { id: 'violet', label: 'بنفسجي' },
-  { id: 'slate', label: 'رمادي' },
-];
+export const CATEGORIES = CONFIG.categories;
+export const COLOR_TAGS = CONFIG.colorTags;
 
 const VALID_COLOR_IDS = new Set(COLOR_TAGS.map((c) => c.id));
 

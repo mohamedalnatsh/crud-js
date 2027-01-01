@@ -1,3 +1,4 @@
+import { CONFIG, BASE_CURRENCY, ALT_CURRENCY, isAlternateCurrency } from './config.js';
 import {
   exportBackupJSON,
   exportProductsCSV,
@@ -36,6 +37,7 @@ import {
   saveStore,
 } from './storage.js';
 import {
+  applyBranding,
   askConfirm,
   convertFromIls,
   createActionIcon,
@@ -137,6 +139,9 @@ const importErrorsBox = document.getElementById('import-errors-box');
 const importJsonInput = document.getElementById('import-json-input');
 const importJsonBtn = document.getElementById('import-json-btn');
 const clearAllDataBtn = document.getElementById('clear-all-data-btn');
+const resetDemoBtn = document.getElementById('reset-demo-btn');
+const settingRateField = document.getElementById('setting-rate-field');
+const settingRateLabel = document.getElementById('setting-usd-rate-label');
 
 function populateStaticSelects() {
   for (const cat of CATEGORIES) {
@@ -167,9 +172,16 @@ function setActiveTab(tabName) {
 function renderTopbarAndBadges() {
   const { shopName, currency } = state.settings;
   shopNameDisplay.textContent = shopName;
-  document.title = `${shopName} | إدارة المخزون ونقطة البيع`;
+  document.title = `${shopName} | ${CONFIG.brand.pageTitleSuffix}`;
 
-  currencyToggleLabel.textContent = currency === 'USD' ? 'العملة: $ دولار' : 'العملة: ₪ شيكل';
+  const activeCurrency = isAlternateCurrency(currency) ? ALT_CURRENCY : BASE_CURRENCY;
+  currencyToggleLabel.textContent = `العملة: ${activeCurrency.symbol} ${activeCurrency.label}`;
+  currencyToggleBtn.hidden = !ALT_CURRENCY.enabled;
+
+  if (settingRateField) settingRateField.hidden = !ALT_CURRENCY.enabled;
+  if (settingRateLabel) {
+    settingRateLabel.textContent = `سعر صرف ${ALT_CURRENCY.label} (1 ${ALT_CURRENCY.label} = كم ${BASE_CURRENCY.label})`;
+  }
   storageBadge.textContent = `${estimateStorageKB()} KB`;
 
   const empty = isStoreEmpty(state);
@@ -736,8 +748,34 @@ function handleLoadDemoData() {
   showToast('تم تحميل البيانات التجريبية بنجاح.', 'success');
 }
 
+async function handleResetDemoData() {
+  const confirmed = await askConfirm({
+    title: 'إعادة تعيين بيانات العرض',
+    message:
+      'سيتم استبدال كل المنتجات والمبيعات الحالية ببيانات العرض التجريبي الموجودة في js/config.js. هل تريد المتابعة؟',
+    confirmText: 'إعادة التعيين',
+    danger: true,
+  });
+  if (!confirmed) return;
+
+  const demoState = buildDemoState(state.settings);
+  const persist = saveStore(demoState);
+  if (!persist.ok) {
+    showToast(persist.message, 'error');
+    return;
+  }
+  state = demoState;
+  cart = [];
+  selectedReportDate = getLocalDateKey();
+  reportDateInput.value = selectedReportDate;
+  renderAll();
+  showToast('تمت إعادة تعيين بيانات العرض.', 'success');
+}
+
 function handleCurrencyToggle() {
-  const nextCurrency = state.settings.currency === 'ILS' ? 'USD' : 'ILS';
+  const nextCurrency = isAlternateCurrency(state.settings.currency)
+    ? BASE_CURRENCY.code
+    : ALT_CURRENCY.code;
   const nextState = {
     ...state,
     settings: {
@@ -771,6 +809,7 @@ function wireEvents() {
   });
 
   currencyToggleBtn.addEventListener('click', handleCurrencyToggle);
+  if (resetDemoBtn) resetDemoBtn.addEventListener('click', handleResetDemoData);
 
   posSearchInput.addEventListener('input', () => {
     posQuery = posSearchInput.value;
@@ -873,8 +912,8 @@ function wireEvents() {
       return;
     }
 
-    if (!Number.isFinite(usdRate) || usdRate <= 0) {
-      showToast('سعر صرف الدولار يجب أن يكون رقماً موجباً أكبر من صفر.', 'error');
+    if (ALT_CURRENCY.enabled && (!Number.isFinite(usdRate) || usdRate <= 0)) {
+      showToast(`سعر صرف ${ALT_CURRENCY.label} يجب أن يكون رقماً موجباً أكبر من صفر.`, 'error');
       return;
     }
 
@@ -883,7 +922,7 @@ function wireEvents() {
       settings: {
         ...state.settings,
         shopName,
-        usdRate: Math.round(usdRate * 100) / 100,
+        usdRate: ALT_CURRENCY.enabled ? Math.round(usdRate * 100) / 100 : state.settings.usdRate,
       },
     };
 
@@ -1011,6 +1050,7 @@ function registerServiceWorker() {
   });
 }
 
+applyBranding();
 populateStaticSelects();
 reportDateInput.value = selectedReportDate;
 wireEvents();

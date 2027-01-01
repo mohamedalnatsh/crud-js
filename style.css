@@ -903,6 +903,12 @@ body {
   gap: 12px;
 }
 
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .muted-text {
   margin: 0 0 12px;
   color: var(--text-muted);
