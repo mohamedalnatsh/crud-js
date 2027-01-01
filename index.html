@@ -98,6 +98,21 @@
 
     <!-- TAB 1: POS -->
     <section id="tab-pos" class="tab-panel no-print" role="tabpanel">
+      <section class="today-strip" id="today-strip" aria-label="ملخص اليوم">
+        <div class="today-stat">
+          <span>مبيعات اليوم</span>
+          <strong id="today-sales" class="num">0.00</strong>
+        </div>
+        <div class="today-stat">
+          <span>الفواتير</span>
+          <strong id="today-count" class="num">0</strong>
+        </div>
+        <div class="today-stat">
+          <span>ربح اليوم</span>
+          <strong id="today-profit" class="num">0.00</strong>
+        </div>
+      </section>
+
       <div class="pos-layout">
         <div class="pos-catalog card">
           <div class="panel-header">
@@ -244,6 +259,15 @@
               <div class="field">
                 <label for="prod-color">لون البطاقة</label>
                 <select id="prod-color" class="input"></select>
+              </div>
+
+              <div class="field field-photo">
+                <label for="prod-photo">صورة المنتج (اختياري)</label>
+                <div class="photo-input-row">
+                  <img id="prod-photo-preview" class="photo-preview" alt="" hidden />
+                  <input id="prod-photo" type="file" accept="image/*" class="input" />
+                  <button type="button" id="prod-photo-remove" class="btn btn-secondary btn-sm" hidden>إزالة الصورة</button>
+                </div>
               </div>
 
               <div class="field">
@@ -399,6 +423,17 @@
   </main>
 
   <div id="toast-container" class="toast-container no-print" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="receipt-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="receipt-title" hidden>
+    <div class="modal-card receipt-card">
+      <h2 id="receipt-title">إيصال البيع</h2>
+      <div id="receipt-sheet" class="receipt-sheet"></div>
+      <div class="modal-actions">
+        <button type="button" id="receipt-print-btn" class="btn btn-primary">طباعة الإيصال</button>
+        <button type="button" id="receipt-close-btn" class="btn btn-secondary">إغلاق</button>
+      </div>
+    </div>
+  </div>
 
   <div id="guide-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
     <div class="modal-card modal-card-wide">
