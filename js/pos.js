@@ -184,6 +184,7 @@ export function commitSale(state, cart, discountDisplay = 0) {
 
   const newSale = {
     id: `sal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    number: state.sales.length + 1,
     createdAt: nowIso,
     items: saleItems,
     discount: discountIls,
