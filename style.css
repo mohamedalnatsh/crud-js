@@ -81,10 +81,14 @@ body {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-sm);
-  background: rgba(16, 185, 129, 0.14);
-  color: var(--primary);
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.brand-logo svg {
+  display: block;
+  width: 40px;
+  height: 40px;
 }
 
 .brand-title {
@@ -1635,3 +1639,4 @@ body {
     padding-inline-end: 0;
   }
 }
+
