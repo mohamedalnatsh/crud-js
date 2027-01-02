@@ -192,6 +192,8 @@ h1 {
 /* ---------- sections ---------- */
 section { padding: 56px 0; }
 
+section[id] { scroll-margin-top: 86px; }
+
 .section-head { max-width: 62ch; margin-bottom: 30px; }
 
 h2 {
