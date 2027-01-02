@@ -1614,5 +1614,24 @@ body {
   body.receipt-printing .receipt-sheet {
     width: 80mm;
     margin: 0 auto;
+    padding: 0 2mm;
+  }
+
+  body.receipt-printing .receipt-table th,
+  body.receipt-printing .receipt-table td {
+    white-space: nowrap;
+    padding: 2px 6px;
+    font-size: 0.72rem;
+  }
+
+  body.receipt-printing .receipt-table th:first-child,
+  body.receipt-printing .receipt-table td:first-child {
+    white-space: normal;
+    padding-inline-start: 0;
+  }
+
+  body.receipt-printing .receipt-table th:last-child,
+  body.receipt-printing .receipt-table td:last-child {
+    padding-inline-end: 0;
   }
 }
