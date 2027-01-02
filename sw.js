@@ -1,4 +1,4 @@
-const CACHE_NAME = 'daftari-pos-shell-v2';
+const CACHE_NAME = 'daftari-pos-shell-v3';
 
 const APP_SHELL = [
   './',
@@ -13,6 +13,7 @@ const APP_SHELL = [
   './js/pos.js',
   './js/reports.js',
   './js/export.js',
+  './js/receipt.js',
 ];
 
 self.addEventListener('install', (event) => {

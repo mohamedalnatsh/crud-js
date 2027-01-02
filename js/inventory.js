@@ -159,6 +159,11 @@ export function upsertProduct(state, rawInput, editingId = null) {
     nextProducts = [savedProduct, ...state.products];
   }
 
+  if (typeof rawInput.photo === 'string') {
+    savedProduct = { ...savedProduct, photo: rawInput.photo.slice(0, 400000) };
+    nextProducts = nextProducts.map((product) => (product.id === savedProduct.id ? savedProduct : product));
+  }
+
   const nextState = { ...state, products: nextProducts };
   const persist = saveStore(nextState);
   if (!persist.ok) {
